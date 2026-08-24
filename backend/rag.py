@@ -1,5 +1,5 @@
 from langchain_chroma import Chroma
-from langchain_groq import ChatGroq
+from groq import Groq
 from embeddings import embedding_model
 import os 
 import re
@@ -8,8 +8,7 @@ from dotenv import load_dotenv
 load_dotenv() # load environment variables from .env file
 vector_store=Chroma(persist_directory="./chroma_db",embedding_function=embedding_model,collection_name="medquery")
 
-llm=ChatGroq(api_key=os.getenv("GROQ_API_KEY"),model="llama-3.1-8b-instant",temperature=0.2,max_tokens=500)
-
+groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 def embed_and_store(chunks,doc_id):
     """
     Embed the text chunks and store them in the vector store with the given document ID.
@@ -98,8 +97,13 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
 
     Answer:
     """
-    result=llm.invoke(prompt)
-    text=result.content.strip()
+    response = groq_client.chat.completions.create(
+    model="openai/gpt-oss-20b",
+    messages=[{"role": "user", "content": prompt}],
+    max_tokens=500,
+    temperature=0.2
+)
+    text = response.choices[0].message.content.strip()
     
     # Extracting the sources actually used in the answer
     sources_used=sources
@@ -139,10 +143,15 @@ def summarize_document(doc_id):
     {text}
     Summary:
     """
-    result=llm.invoke(prompt)
-    return {"summary":result.content.strip()}
-    
-    
+    response = groq_client.chat.completions.create(
+        model="openai/gpt-oss-20b",
+        messages=[{"role": "user", "content": prompt}],
+        max_tokens=500,
+        temperature=0.2
+    )
+    text = response.choices[0].message.content.strip()
+    return {"summary": text}
+
 def delete_document(doc_id):
     """
     Delete the document with the given id from vector store.

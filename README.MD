@@ -30,7 +30,7 @@ A RAG-based (Retrieval-Augmented Generation) medical document assistant that let
 - FastAPI (Python)
 - LangChain
 - ChromaDB (vector store)
-- Groq API (LLM inference — `llama-3.1-8b-instant`)
+- Groq API (LLM inference — `openai/gpt-oss-20b`)
 - Sentence embeddings for semantic search
 
 ##  Project Structure

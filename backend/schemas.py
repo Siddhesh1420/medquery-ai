@@ -7,7 +7,7 @@ class UploadResponse(BaseModel):
 class QuestionInput(BaseModel):
     question: str=Field(...,description="The question to be answered based on the uploaded file.")
     chat_history: list[dict]=Field(..., description="The chat history for context.")
-    selected_doc: str | None=Field(None, description="The ID of the selected document.")
+    selected_doc: str | None=Field(None, description="The ID of the selected document.")    
     
 class AnswerResponse(BaseModel):
     answer: str=Field(..., description="The answer to the question")

@@ -1,4 +1,5 @@
-from fastapi import FastAPI,UploadFile, File
+import os
+from fastapi import FastAPI,UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from schemas import UploadResponse, QuestionInput, AnswerResponse, SummaryRequest, SummaryResponse
 from utils import parse_and_chunk
@@ -30,16 +31,19 @@ async def root():
 async def upload_documents(files: list[UploadFile]=File(...)):
     responses=[]
     for file in files:
-        chunks=await parse_and_chunk(file,file.filename)
+        safe_name = os.path.basename(file.filename or "")
+        if not safe_name.lower().endswith(".pdf"):
+            raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+        chunks=await parse_and_chunk(file, safe_name)
         # Removes older uploads
-        existing = vector_store.get(where={"source": file.filename})
+        existing = vector_store.get(where={"source": safe_name})
         if existing["ids"]:
-            vector_store.delete(where={"source": file.filename})
-        n_chunks=embed_and_store(chunks,file.filename)
+            vector_store.delete(where={"source": safe_name})
+        n_chunks=embed_and_store(chunks,safe_name)
         # Removes older uploads from the documents list
-        documents[:] = [d for d in documents if d["filename"] != file.filename]
-        documents.append({"filename":file.filename,"chunks":n_chunks})
-        response=UploadResponse(filename=file.filename, chunks_stored=n_chunks)
+        documents[:] = [d for d in documents if d["filename"] != safe_name]
+        documents.append({"filename":safe_name,"chunks":n_chunks})
+        response=UploadResponse(filename=safe_name, chunks_stored=n_chunks)
         responses.append(response)
     return responses
         

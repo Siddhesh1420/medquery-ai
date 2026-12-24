@@ -1,5 +1,7 @@
 # MedQuery AI 
 
+[![Tests](https://github.com/Siddhesh1420/medquery-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/Siddhesh1420/medquery-ai/actions/workflows/tests.yml)
+
 A RAG-based (Retrieval-Augmented Generation) medical document assistant that lets you upload PDFs — fact sheets, lab reports, research documents — and ask natural-language questions grounded strictly in the uploaded content. Built to avoid hallucination: every answer is backed by cited sources, or the app honestly says it doesn't know.
 
 ##  Features
@@ -15,6 +17,7 @@ A RAG-based (Retrieval-Augmented Generation) medical document assistant that let
 - **Conversation Memory** — maintains context across a chat session, including the ability to recall earlier questions
 - **Analytics Dashboard** — view upload stats, question history, chunk distribution, and relevance trends over time
 - **Duplicate Prevention** — re-uploading a document with the same name cleanly replaces old data instead of duplicating it
+- **Safety checks** — relevance gate before the LLM is called, medical disclaimer added in code, upload and input validation, rate limits, CI-tested
 
 ##  Tech Stack
 

@@ -7,6 +7,7 @@ import re
 from dotenv import load_dotenv
 
 MAX_DISTANCE=1.5
+SUMMARY_MAX_CHUNKS=10
 DISCLAIMER = "⚠️ This information is for educational purposes only and should not replace professional medical advice. Please consult a qualified healthcare provider."
 
 load_dotenv() # load environment variables from .env file
@@ -140,8 +141,9 @@ def summarize_document(doc_id):
     """
     chunks=vector_store.get(where={"source":doc_id})
     text=""
-    documents=chunks["documents"] if "documents" in chunks else []
-    documents=documents[:10]  # Limit to first 10 chunks for summarization
+    all_docs=chunks["documents"] if "documents" in chunks else []
+    total=len(all_docs)  
+    documents=all_docs[:SUMMARY_MAX_CHUNKS] # Limit to first SUMMARY_MAX_CHUNKS chunks for summarization
     for doc in documents:
         text+=f"{doc}\n\n"
     
@@ -155,6 +157,7 @@ def summarize_document(doc_id):
     2. Do NOT use your own medical knowledge.
     3. Cover main topics, key findings, and important warnings/contraindications if any
     4. Keep the summary concise, accurate, and well-structured.
+    5. You are only shown part of the document. Never state that something is missing or not mentioned in the document.
     
     
     Document Content:
@@ -171,7 +174,10 @@ def summarize_document(doc_id):
     text = (choice.message.content or "").strip()
     if choice.finish_reason == "length" or not text:
         raise HTTPException(status_code=503, detail="The answer could not be completed. Please try again.")
-    return {"summary": text}
+    note= ""
+    if total > SUMMARY_MAX_CHUNKS:
+        note = f"\n\nNote: this summary covers only the first {SUMMARY_MAX_CHUNKS} of {total} sections of the document."
+    return {"summary": f"{text}{note}\n\n{DISCLAIMER}"}
 
 def delete_document(doc_id):
     """

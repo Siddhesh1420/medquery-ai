@@ -5,10 +5,19 @@ import os
 import re
 from dotenv import load_dotenv
 
+MAX_DISTANCE=1.5
+
 load_dotenv() # load environment variables from .env file
 vector_store=Chroma(persist_directory="./chroma_db",embedding_function=embedding_model,collection_name="medquery")
 
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+REFUSAL = {
+    "answer": "I could not find this information in the uploaded documents.",
+    "sources": [],
+    "avg_score": 0.0,
+}
+
 def embed_and_store(chunks,doc_id):
     """
     Embed the text chunks and store them in the vector store with the given document ID.
@@ -41,13 +50,13 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
         result = sorted(result, key=lambda x: x[1])[:8]
     docs=[doc for doc,score in result]
     if not docs:
-        return {
-        "answer": "I could not find this information in the uploaded documents.",
-        "sources": [],
-        "avg_score": 0.0
-    }
+        return REFUSAL
     scores=[score for doc,score in result]
-    
+    print("DISTANCES:",[round(s,3) for s in scores])
+    best_dist=min(scores)
+    if best_dist>MAX_DISTANCE:
+        return REFUSAL
+        
     context=""
     sources=[] # extract unique sources from the retrieved documents
     for doc in docs:

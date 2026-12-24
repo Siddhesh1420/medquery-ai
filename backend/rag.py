@@ -136,7 +136,8 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     sources_used=sources
     match=re.search(r"SOURCES_USED:\s*(.*)", text)
     if match:
-        sources_used = [s.strip() for s in match.group(1).split(",") if s.strip()]
+        sources_used = [s.strip().strip("*").strip() for s in match.group(1).split(",") if s.strip()]
+        sources_used = [s for s in sources_used if s in sources] or sources
         text = re.sub(r"\n?SOURCES_USED:\s*.+", "", text).strip()
     text = f"{text}\n\n{DISCLAIMER}"
     avg_dist=sum(scores)/len(scores) if scores else 0.0

@@ -5,8 +5,8 @@ class UploadResponse(BaseModel):
     chunks_stored: int=Field(..., description="The number of chunks stored for the uploaded file.")
     
 class QuestionInput(BaseModel):
-    question: str=Field(...,description="The question to be answered based on the uploaded file.")
-    chat_history: list[dict]=Field(..., description="The chat history for context.")
+    question: str=Field(...,min_length=1,max_length=1000, description="The question to be answered based on the uploaded file.")
+    chat_history: list[dict]=Field(..., max_length=20, description="The chat history for context.")
     selected_doc: str | None=Field(None, description="The ID of the selected document.")    
     
 class AnswerResponse(BaseModel):

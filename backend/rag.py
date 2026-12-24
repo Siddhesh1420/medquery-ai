@@ -71,8 +71,8 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     # Conversation history formatting
     history_text=""
     for hist in chat_history[-6:]: # Considers only last 6 chats
-        role=hist["role"]
-        content=hist["content"]
+        role=hist.get("role")
+        content=str(hist.get("content",""))[:1000]
         if role=="user":
             history_text+=f"User: {content}\n"
         elif role=="assistant":

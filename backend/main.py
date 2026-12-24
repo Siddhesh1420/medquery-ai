@@ -9,7 +9,7 @@ app = FastAPI(
     title="Medquery-AI",
     description="A medical assistant that multiple files from user and answer their question",
     version="1.0.0",
-    debug=True,
+    debug=False,
 )
 
 app.add_middleware(

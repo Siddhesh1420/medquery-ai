@@ -6,6 +6,7 @@ import re
 from dotenv import load_dotenv
 
 MAX_DISTANCE=1.5
+DISCLAIMER = "⚠️ This information is for educational purposes only and should not replace professional medical advice. Please consult a qualified healthcare provider."
 
 load_dotenv() # load environment variables from .env file
 vector_store=Chroma(persist_directory="./chroma_db",embedding_function=embedding_model,collection_name="medquery")
@@ -95,12 +96,10 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     7. Keep answers concise, accurate, and well-structured.
     8. Maintain context from the previous conversation only if it is supported by the retrieved context.
     9. If the user's question is unrelated to the uploaded medical documents, politely state that you can only answer questions based on the uploaded documents.
-    10. Always end your answer with this disclaimer on a new line:
-    "⚠️ This information is for educational purposes only and should not replace professional medical advice. Please consult a qualified healthcare provider."
-    11. You may reference what the user previously asked (e.g. "you asked me X earlier") purely as conversational recall — but you must NEVER reuse, repeat, or reference specific medical facts, numbers, or claims from your own previous answers unless those same facts also appear in the CURRENT retrieved context below. Each answer must be grounded only in the current retrieval, not in earlier turns of this conversation.
-    12. On a new line AFTER the disclaimer, list only the source filenames actually used to answer, in this exact format (no extra text):
+    10. You may reference what the user previously asked (e.g. "you asked me X earlier") purely as conversational recall — but you must NEVER reuse, repeat, or reference specific medical facts, numbers, or claims from your own previous answers unless those same facts also appear in the CURRENT retrieved context below. Each answer must be grounded only in the current retrieval, not in earlier turns of this conversation.
+    11. On a new line at the very end of your answer, in this exact format (no extra text):
     SOURCES_USED: filename1.pdf, filename2.pdf
-    13. If the user asks for treatment, improvement, or management advice for a specific value that is not explained in the retrieved context, explicitly state that this document only contains lab values, not treatment guidance, and recommend they discuss results with their doctor — rather than staying silent on that part of the question.
+    12. If the user asks for treatment, improvement, or management advice for a specific value that is not explained in the retrieved context, explicitly state that this document only contains lab values, not treatment guidance, and recommend they discuss results with their doctor — rather than staying silent on that part of the question.
     Previous Conversation:
     {history_text}
 
@@ -126,6 +125,7 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     if match:
         sources_used = [s.strip() for s in match.group(1).split(",") if s.strip()]
         text = re.sub(r"\n?SOURCES_USED:\s*.+", "", text).strip()
+    text = f"{text}\n\n{DISCLAIMER}"
     avg_dist=sum(scores)/len(scores) if scores else 0.0
     avg_score = 1 / (1 + avg_dist) # Convert distance to a similarity score
     return {"answer":text, "sources":sources_used , "avg_score":avg_score}

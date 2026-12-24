@@ -1,5 +1,8 @@
 import os
-from fastapi import FastAPI,UploadFile, File, HTTPException
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from fastapi import FastAPI,UploadFile, File, HTTPException , Request
 from fastapi.middleware.cors import CORSMiddleware
 from schemas import UploadResponse, QuestionInput, AnswerResponse, SummaryRequest, SummaryResponse
 from utils import parse_and_chunk
@@ -11,6 +14,9 @@ app = FastAPI(
     version="1.0.0",
     debug=False,
 )
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,7 +34,8 @@ async def root():
     return {"message": "MedQuery API is running"}
 
 @app.post("/upload")
-async def upload_documents(files: list[UploadFile]=File(...)):
+@limiter.limit("5/minute")
+async def upload_documents(request: Request, files: list[UploadFile]=File(...)):
     responses=[]
     for file in files:
         safe_name = os.path.basename(file.filename or "")
@@ -49,14 +56,16 @@ async def upload_documents(files: list[UploadFile]=File(...)):
         
     
 @app.post("/ask")
-def question_answer(input: QuestionInput):
+@limiter.limit("10/minute")
+async def question_answer(request: Request, input: QuestionInput):
     result=retrieve_and_answer(input.question,input.chat_history,input.selected_doc)
     history.append({"question":input.question,"answer":result["answer"],"avg_score":result["avg_score"]})
     response=AnswerResponse(answer=result["answer"],sources=result["sources"],avg_score=result["avg_score"])
     return response
     
 @app.post("/summarize")
-def summarize(input: SummaryRequest):
+@limiter.limit("5/minute")
+async def summarize(request: Request, input: SummaryRequest):
     summary=summarize_document(input.doc_id)
     response=SummaryResponse(summary=summary["summary"])
     return response

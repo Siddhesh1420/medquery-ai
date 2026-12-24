@@ -55,11 +55,11 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
         result = sorted(result, key=lambda x: x[1])[:8]
     docs=[doc for doc,score in result]
     if not docs:
-        return dict(REFUSAL)
+        return {**REFUSAL, "contexts": [], "best_distance": None}
     scores=[score for doc,score in result]
     best_dist=min(scores)
     if best_dist>MAX_DISTANCE:
-        return dict(REFUSAL)
+        return {**REFUSAL, "contexts": [], "best_distance": best_dist}
         
     context=""
     sources=[] # extract unique sources from the retrieved documents
@@ -141,8 +141,8 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     text = f"{text}\n\n{DISCLAIMER}"
     avg_dist=sum(scores)/len(scores) if scores else 0.0
     avg_score = 1 / (1 + avg_dist) # Convert distance to a similarity score
-    return {"answer":text, "sources":sources_used , "avg_score":avg_score}
-
+    return {"answer": text, "sources": sources_used, "avg_score": avg_score,"contexts": [d.page_content for d in docs], "best_distance": best_dist}
+    # Here contexts are the actual text chunks retrieved from the vector store.
     
 def summarize_document(doc_id):
     """

@@ -1,6 +1,7 @@
 from langchain_chroma import Chroma
 from groq import Groq
 from embeddings import embedding_model
+from fastapi import HTTPException
 import os 
 import re
 from dotenv import load_dotenv
@@ -51,12 +52,11 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
         result = sorted(result, key=lambda x: x[1])[:8]
     docs=[doc for doc,score in result]
     if not docs:
-        return REFUSAL
+        return dict(REFUSAL)
     scores=[score for doc,score in result]
-    print("DISTANCES:",[round(s,3) for s in scores])
     best_dist=min(scores)
     if best_dist>MAX_DISTANCE:
-        return REFUSAL
+        return dict(REFUSAL)
         
     context=""
     sources=[] # extract unique sources from the retrieved documents
@@ -114,10 +114,13 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     response = groq_client.chat.completions.create(
     model="openai/gpt-oss-20b",
     messages=[{"role": "user", "content": prompt}],
-    max_tokens=500,
+    max_tokens=2000,
     temperature=0.2
 )
-    text = response.choices[0].message.content.strip()
+    choice=response.choices[0]
+    text = (choice.message.content or "").strip()
+    if choice.finish_reason == "length" or not text:
+        raise HTTPException(status_code=503, detail="The answer could not be completed. Please try again.")
     
     # Extracting the sources actually used in the answer
     sources_used=sources
@@ -161,10 +164,13 @@ def summarize_document(doc_id):
     response = groq_client.chat.completions.create(
         model="openai/gpt-oss-20b",
         messages=[{"role": "user", "content": prompt}],
-        max_tokens=500,
+        max_tokens=2000,
         temperature=0.2
     )
-    text = response.choices[0].message.content.strip()
+    choice=response.choices[0]
+    text = (choice.message.content or "").strip()
+    if choice.finish_reason == "length" or not text:
+        raise HTTPException(status_code=503, detail="The answer could not be completed. Please try again.")
     return {"summary": text}
 
 def delete_document(doc_id):

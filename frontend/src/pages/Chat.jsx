@@ -175,6 +175,7 @@ export default function Chat() {
               onKeyDown={handleKeyDown}
               placeholder="Ask a question about your documents..."
               rows={1}
+              maxlength={1000}
               className="flex-1 resize-none bg-transparent text-sm outline-none"
               style={{ color: '#e2e8f0', maxHeight: '120px' }}
             />

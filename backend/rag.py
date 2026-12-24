@@ -10,8 +10,10 @@ MAX_DISTANCE=1.5
 SUMMARY_MAX_CHUNKS=10
 DISCLAIMER = "⚠️ This information is for educational purposes only and should not replace professional medical advice. Please consult a qualified healthcare provider."
 
-load_dotenv() # load environment variables from .env file
-vector_store=Chroma(persist_directory="./chroma_db",embedding_function=embedding_model,collection_name="medquery")
+load_dotenv() 
+
+CHROMA_DIR = os.getenv("CHROMA_DIR", "./chroma_db")
+vector_store=Chroma(persist_directory=CHROMA_DIR,embedding_function=embedding_model,collection_name="medquery")
 
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 

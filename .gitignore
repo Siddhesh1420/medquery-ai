@@ -3,6 +3,9 @@ backend/venv/
 backend/__pycache__/
 __pycache__/
 backend/chroma_db/
+backend/eval/docs/*.pdf
+backend/eval/results.jsonl
+!backend/eval/docs/Sample_Lab_Report.pdf
 backend/temp_uploads/
 frontend/node_modules/
 frontend/dist/ 

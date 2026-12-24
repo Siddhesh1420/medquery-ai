@@ -63,7 +63,12 @@ def summarize(input: SummaryRequest):
 
 @app.get("/documents")
 def get_docs():
-    return documents
+    metas = vector_store.get()["metadatas"]
+    counts = {}
+    for m in metas:
+        name = m["source"]
+        counts[name] = counts.get(name, 0) + 1
+    return [{"filename": name, "chunks": n} for name, n in counts.items()]
 
 @app.get("/history")
 def get_history():

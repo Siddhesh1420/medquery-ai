@@ -40,6 +40,12 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
         # Sort combined results by score (best first) and cap total to avoid huge prompts
         result = sorted(result, key=lambda x: x[1])[:8]
     docs=[doc for doc,score in result]
+    if not docs:
+        return {
+        "answer": "I could not find this information in the uploaded documents.",
+        "sources": [],
+        "avg_score": 0.0
+    }
     scores=[score for doc,score in result]
     
     context=""

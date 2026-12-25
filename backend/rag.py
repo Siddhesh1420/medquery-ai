@@ -2,9 +2,12 @@ from langchain_chroma import Chroma
 from groq import Groq
 from embeddings import embedding_model
 from fastapi import HTTPException
+from rank_bm25 import BM25Okapi
+from langchain_core.documents import Document
 import os 
 import re
 from dotenv import load_dotenv
+from sentence_transformers import CrossEncoder
 
 MAX_DISTANCE=1.5
 SUMMARY_MAX_CHUNKS=10
@@ -22,6 +25,13 @@ REFUSAL = {
     "sources": [],
     "avg_score": 0.0,
 }
+_reranker = None
+
+def get_reranker():
+    global _reranker
+    if _reranker is None:
+        _reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+    return _reranker
 
 def embed_and_store(chunks,doc_id):
     """
@@ -30,29 +40,97 @@ def embed_and_store(chunks,doc_id):
     vector_store.add_documents(chunks)
     return len(chunks)
 
+def tokenize(text):
+    return re.findall(r"\w+", text.lower())
+
+def keyword_search(question, selected_doc=None, k=10):
+    """Rank chunks by word matching. Returns a list of (Document, bm25_score)."""
+    data = vector_store.get()
+    chunks = []
+    for text, meta in zip(data["documents"], data["metadatas"]):
+        if selected_doc and meta["source"] != selected_doc:
+            continue
+        chunks.append(Document(page_content=text, metadata=meta))
+    if not chunks:
+        return []
+    bm25 = BM25Okapi([tokenize(chunk.page_content) for chunk in chunks])
+    scores = bm25.get_scores(tokenize(question))
+
+    scored_chunks = sorted(zip(chunks, scores), key=lambda x: x[1], reverse=True)
+    return scored_chunks[:k]
+
+def rrf_merge(ranked_lists, k=60):
+    """ranked_lists: several lists of Documents, each best-first.
+    Returns Documents sorted by merged score, best first."""
+    scores = {}
+    docs = {}
+    for ranked in ranked_lists:
+        for rank, doc in enumerate(ranked, start=1):
+            key = doc.page_content   # the chunk text identifies the chunk
+            docs[key] = doc
+            scores[key] = scores.get(key, 0) + 1 / (k + rank)
+    best_first = sorted(scores, key=scores.get, reverse=True)
+    return [docs[key] for key in best_first]
+
+def rerank(question, docs, top_n):
+    """Return the top_n docs, best first, as judged by the cross-encoder."""
+    scores = get_reranker().predict([[question, d.page_content] for d in docs])
+    ranked = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
+    return [doc for doc, _ in ranked[:top_n]]
+
+def retrieve(question, selected_doc=None):
+    """Hybrid search: vector + keyword results merged with RRF.
+    Returns a list of (chunk, distance) pairs, best first."""
+    vector_pairs = vector_search(question, selected_doc)
+    if not vector_pairs:
+        return []
+
+    keyword_pairs = keyword_search(question, selected_doc, k=10)
+    keyword_pairs = [pair for pair in keyword_pairs if pair[1] > 0]
+
+    merged = rrf_merge([
+        [doc for doc, _ in vector_pairs],
+        [doc for doc, _ in keyword_pairs],
+    ])[:20]
+
+    final_n = 4 if selected_doc else 8
+    merged = rerank(question, merged, top_n=final_n)
+    dist_by_text = {doc.page_content: dist for doc, dist in vector_pairs}
+    worst = max(dist for _, dist in vector_pairs)
+    
+    result = []
+    for doc in merged[:final_n]:
+        dist = dist_by_text.get(doc.page_content, worst)
+        result.append((doc, dist))
+    return result
+    
+def vector_search(question, selected_doc=None):
+    """Return a list of (chunk, distance) pairs for the question."""
+    if selected_doc:
+        return vector_store.similarity_search_with_score(
+            question, k=4, filter={"source": {"$eq": selected_doc}}
+        )
+
+    all_metadatas = vector_store.get()["metadatas"]
+    doc_names = sorted(set(m["source"] for m in all_metadatas))
+
+    result = []
+    per_doc_k = 5  # top 5 chunks from each document
+    for doc_name in doc_names:
+        doc_result = vector_store.similarity_search_with_score(
+            question, k=per_doc_k, filter={"source": doc_name}
+        )
+        result.extend(doc_result)
+
+    # Sort combined results by score (best first) and cap total to avoid huge prompts
+    result = sorted(result, key=lambda x: x[1])[:8]
+    return result
+
 def retrieve_and_answer(question,chat_history,selected_doc=None):
     """
     Retrieve relevant chunks from the vector store based on the question and generate an answer using the LLM.
     """
-    if selected_doc:
-        result = vector_store.similarity_search_with_score(
-            question, k=4, filter={"source": {"$eq": selected_doc}}
-    )
-    else:
-        # "All documents" mode — retrieve fairly from EACH document, not one global top-k
-        all_metadatas = vector_store.get()["metadatas"]
-        doc_names = sorted(set(m["source"] for m in all_metadatas))
-
-        result = []
-        per_doc_k = 5  # top 5 chunks from each document
-        for doc_name in doc_names:
-            doc_result = vector_store.similarity_search_with_score(
-                question, k=per_doc_k, filter={"source": doc_name}
-            )
-            result.extend(doc_result)
-
-        # Sort combined results by score (best first) and cap total to avoid huge prompts
-        result = sorted(result, key=lambda x: x[1])[:8]
+    result=retrieve(question, selected_doc)
     docs=[doc for doc,score in result]
     if not docs:
         return {**REFUSAL, "contexts": [], "best_distance": None}

@@ -15,7 +15,8 @@
       "sde-diabetes-fs.pdf"
     ],
     "question": "What share of people with diabetes have Type 2 diabetes?",
-    "ground_truth": "Over 90% of people with diabetes around the world have Type 2 diabetes."
+    "ground_truth": "Over 90% of people with diabetes around the world have Type 2 diabetes.",
+    "must_contain": ["Risk factors for Type 2 diabetes"]
   },
   {
     "id": "dia-03",
@@ -24,7 +25,8 @@
       "sde-diabetes-fs.pdf"
     ],
     "question": "What are the risk factors for Type 2 diabetes?",
-    "ground_truth": "Overweight or obesity, family history of diabetes, tobacco use, excess alcohol intake, prior history of gestational diabetes, impaired glucose tolerance and physical inactivity."
+    "ground_truth": "Overweight or obesity, family history of diabetes, tobacco use, excess alcohol intake, prior history of gestational diabetes, impaired glucose tolerance and physical inactivity.",
+    "must_contain": ["family history of diabetes"]
   },
   {
     "id": "dia-04",
@@ -69,7 +71,8 @@
       "sde-diabetes-fs.pdf"
     ],
     "question": "What are the complications of diabetes?",
-    "ground_truth": "Increased risk of heart disease and stroke, diabetic retinopathy (an important cause of blindness), diabetic neuropathy in the feet leading to foot ulcers and amputation, and kidney failure. The overall risk of dying is at least double that of peers without diabetes."
+    "ground_truth": "Increased risk of heart disease and stroke, diabetic retinopathy (an important cause of blindness), diabetic neuropathy in the feet leading to foot ulcers and amputation, and kidney failure. The overall risk of dying is at least double that of peers without diabetes.",
+    "must_contain": ["Diabetic retinopathy"]
   },
   {
     "id": "dia-09",
@@ -114,7 +117,8 @@
       "STEPS_Hypertension_Fact_Sheet.pdf"
     ],
     "question": "How is severe raised blood pressure defined?",
-    "ground_truth": "Systolic blood pressure of 160 mmHg or more and/or diastolic blood pressure of 100 mmHg or more."
+    "ground_truth": "Systolic blood pressure of 160 mmHg or more and/or diastolic blood pressure of 100 mmHg or more.",
+    "must_contain": ["≥160"]
   },
   {
     "id": "hyp-03",
@@ -150,7 +154,8 @@
       "STEPS_Hypertension_Fact_Sheet.pdf"
     ],
     "question": "What percentage of men and women have never had their blood pressure measured?",
-    "ground_truth": "33.8% of men and 14.7% of women have never had their blood pressure measured (24.3% of adults overall)."
+    "ground_truth": "33.8% of men and 14.7% of women have never had their blood pressure measured (24.3% of adults overall).",
+    "must_contain": ["33.8% of men and 14.7% of women"]
   },
   {
     "id": "hyp-07",
@@ -325,7 +330,8 @@
       "STEPS_Hypertension_Fact_Sheet.pdf"
     ],
     "question": "Which lifestyle risk factors are mentioned in both the diabetes and hypertension fact sheets?",
-    "ground_truth": "Both mention tobacco use, alcohol, physical inactivity and being overweight or obese."
+    "ground_truth": "Both mention tobacco use, alcohol, physical inactivity and being overweight or obese.",
+    "must_contain": ["Risk factors for Type 2 diabetes"]
   },
   {
     "id": "x-05",

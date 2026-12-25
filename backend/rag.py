@@ -2,6 +2,8 @@ from langchain_chroma import Chroma
 from groq import Groq
 from embeddings import embedding_model
 from fastapi import HTTPException
+from rank_bm25 import BM25Okapi
+from langchain_core.documents import Document
 import os 
 import re
 from dotenv import load_dotenv
@@ -29,6 +31,25 @@ def embed_and_store(chunks,doc_id):
     """
     vector_store.add_documents(chunks)
     return len(chunks)
+
+def tokenize(text):
+    return re.findall(r"\w+", text.lower())
+
+def keyword_search(question, selected_doc=None, k=10):
+    """Rank chunks by word matching. Returns a list of (Document, bm25_score)."""
+    data = vector_store.get()
+    chunks = []
+    for text, meta in zip(data["documents"], data["metadatas"]):
+        if selected_doc and meta["source"] != selected_doc:
+            continue
+        chunks.append(Document(page_content=text, metadata=meta))
+    if not chunks:
+        return []
+    bm25 = BM25Okapi([tokenize(chunk.page_content) for chunk in chunks])
+    scores = bm25.get_scores(tokenize(question))
+
+    scored_chunks = sorted(zip(chunks, scores), key=lambda x: x[1], reverse=True)
+    return scored_chunks[:k]
 
 def retrieve(question, selected_doc=None):
     """Return a list of (chunk, distance) pairs for the question."""

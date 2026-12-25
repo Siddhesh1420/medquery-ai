@@ -51,7 +51,45 @@ def keyword_search(question, selected_doc=None, k=10):
     scored_chunks = sorted(zip(chunks, scores), key=lambda x: x[1], reverse=True)
     return scored_chunks[:k]
 
+def rrf_merge(ranked_lists, k=60):
+    """ranked_lists: several lists of Documents, each best-first.
+    Returns Documents sorted by merged score, best first."""
+    scores = {}
+    docs = {}
+    for ranked in ranked_lists:
+        for rank, doc in enumerate(ranked, start=1):
+            key = doc.page_content   # the chunk text identifies the chunk
+            docs[key] = doc
+            scores[key] = scores.get(key, 0) + 1 / (k + rank)
+    best_first = sorted(scores, key=scores.get, reverse=True)
+    return [docs[key] for key in best_first]
+
 def retrieve(question, selected_doc=None):
+    """Hybrid search: vector + keyword results merged with RRF.
+    Returns a list of (chunk, distance) pairs, best first."""
+    vector_pairs = vector_search(question, selected_doc)
+    if not vector_pairs:
+        return []
+
+    keyword_pairs = keyword_search(question, selected_doc, k=10)
+    keyword_pairs = [pair for pair in keyword_pairs if pair[1] > 0]
+
+    merged = rrf_merge([
+        [doc for doc, _ in vector_pairs],
+        [doc for doc, _ in keyword_pairs],
+    ])
+
+    final_n = 4 if selected_doc else 8
+    dist_by_text = {doc.page_content: dist for doc, dist in vector_pairs}
+    worst = max(dist for _, dist in vector_pairs)
+    
+    result = []
+    for doc in merged[:final_n]:
+        dist = dist_by_text.get(doc.page_content, worst)
+        result.append((doc, dist))
+    return result
+    
+def vector_search(question, selected_doc=None):
     """Return a list of (chunk, distance) pairs for the question."""
     if selected_doc:
         return vector_store.similarity_search_with_score(

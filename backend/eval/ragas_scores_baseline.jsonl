@@ -1,0 +1,26 @@
+{"id": "ng-01", "type": "no_guidance", "faithfulness": 0.95, "context_recall": 1.0}
+{"id": "dia-01", "type": "lookup", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "hyp-01", "error": "Error code: 429 - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01kw9qy77xf6er4nyfcn6eqzp7` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199492, Reques"}
+{"id": "hyp-01", "type": "lookup", "faithfulness": 0.0, "context_recall": 1.0}
+{"id": "dia-03", "type": "lookup", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "dia-08", "type": "lookup", "faithfulness": 0.8333333333333334, "context_recall": 1.0}
+{"id": "hyp-06", "type": "lookup", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "hyp-07", "type": "lookup", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "lab-01", "type": "lookup", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "lab-06", "type": "lookup", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "lab-02", "type": "interpretation", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "lab-04", "type": "interpretation", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "lab-08", "type": "interpretation", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "x-01", "error": "Error code: 400 - Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details."}
+{"id": "x-02", "type": "cross_doc", "faithfulness": 0.8888888888888888, "context_recall": 1.0}
+{"id": "x-03", "error": "Error code: 429 - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01kw9qy77xf6er4nyfcn6eqzp7` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198153, Reques"}
+{"id": "ng-02", "error": "Error code: 429 - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01kw9qy77xf6er4nyfcn6eqzp7` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198146, Reques"}
+{"id": "ng-03", "error": "Error code: 429 - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01kw9qy77xf6er4nyfcn6eqzp7` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198139, Reques"}
+{"id": "hyp-02", "type": "lookup", "faithfulness": 0.0, "context_recall": 0.0}
+{"id": "x-04", "type": "cross_doc", "faithfulness": 0.0, "context_recall": 1.0}
+{"id": "x-01", "type": "cross_doc", "faithfulness": 0.6666666666666666, "context_recall": 1.0}
+{"id": "x-03", "type": "cross_doc", "faithfulness": 0.3333333333333333, "context_recall": 0.0}
+{"id": "ng-02", "type": "no_guidance", "faithfulness": 0.75, "context_recall": 1.0}
+{"id": "ng-03", "type": "no_guidance", "faithfulness": 0.8333333333333334, "context_recall": 1.0}
+{"id": "dia-11", "type": "short_query", "faithfulness": 1.0, "context_recall": 1.0}
+{"id": "hyp-11", "type": "ambiguous_source", "faithfulness": 1.0, "context_recall": 0.5}

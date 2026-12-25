@@ -33,6 +33,26 @@ A RAG-based (Retrieval-Augmented Generation) medical document assistant that let
 |---|---|---|
 | Questions where the answer chunk was retrieved | 1 of 3 | 3 of 3 |
 
+## Evaluation
+
+50 questions across lookup, interpretation, cross-document, short-query, ambiguous-source, no-guidance and out-of-scope cases. A 21-question sample across these types was scored with Ragas (faithfulness and context recall, judged by gpt-oss-20b). The 10 out-of-scope questions were graded by checking that the app refused.
+
+| Question type | n | Faithfulness | Context recall |
+|---|---|---|---|
+| lookup | 9 | 0.76 | 0.89 |
+| interpretation | 3 | 1.00 | 1.00 |
+| cross-document | 4 | 0.47 | 0.75 |
+| no guidance in the documents | 3 | 0.84 | 1.00 |
+| short query | 1 | 1.00 | 1.00 |
+| ambiguous source | 1 | 1.00 | 0.50 |
+
+Small samples: treat each row as indicative, not precise.
+
+Findings from reading the lowest scores by hand:
+- **Two false refusals** (`hyp-02`, `x-04`): the right chunk was not retrieved, so the app said it could not find an answer that was in the documents. Hybrid search and reranking now retrieve both chunks (retrieval check 3/3).
+- **One judge error** (`hyp-01`): a correct answer scored 0.0 faithfulness. The free judge model is noisy on small samples, so the retrieval check does not depend on it.
+- **Out-of-scope questions: 10 of 10 refused.** Six were stopped by the distance gate; four passed it and were refused by the model itself, including two that sound like the documents' topics (hypertension in India, diabetes in Africa). The distance gate alone is not enough.
+
 ##  Tech Stack
 
 **Frontend**

@@ -7,6 +7,7 @@ from langchain_core.documents import Document
 import os 
 import re
 from dotenv import load_dotenv
+from sentence_transformers import CrossEncoder
 
 MAX_DISTANCE=1.5
 SUMMARY_MAX_CHUNKS=10
@@ -24,6 +25,13 @@ REFUSAL = {
     "sources": [],
     "avg_score": 0.0,
 }
+_reranker = None
+
+def get_reranker():
+    global _reranker
+    if _reranker is None:
+        _reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+    return _reranker
 
 def embed_and_store(chunks,doc_id):
     """
@@ -64,6 +72,12 @@ def rrf_merge(ranked_lists, k=60):
     best_first = sorted(scores, key=scores.get, reverse=True)
     return [docs[key] for key in best_first]
 
+def rerank(question, docs, top_n):
+    """Return the top_n docs, best first, as judged by the cross-encoder."""
+    scores = get_reranker().predict([[question, d.page_content] for d in docs])
+    ranked = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
+    return [doc for doc, _ in ranked[:top_n]]
+
 def retrieve(question, selected_doc=None):
     """Hybrid search: vector + keyword results merged with RRF.
     Returns a list of (chunk, distance) pairs, best first."""
@@ -77,9 +91,10 @@ def retrieve(question, selected_doc=None):
     merged = rrf_merge([
         [doc for doc, _ in vector_pairs],
         [doc for doc, _ in keyword_pairs],
-    ])
+    ])[:20]
 
     final_n = 4 if selected_doc else 8
+    merged = rerank(question, merged, top_n=final_n)
     dist_by_text = {doc.page_content: dist for doc, dist in vector_pairs}
     worst = max(dist for _, dist in vector_pairs)
     

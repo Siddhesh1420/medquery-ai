@@ -30,29 +30,33 @@ def embed_and_store(chunks,doc_id):
     vector_store.add_documents(chunks)
     return len(chunks)
 
+def retrieve(question, selected_doc=None):
+    """Return a list of (chunk, distance) pairs for the question."""
+    if selected_doc:
+        return vector_store.similarity_search_with_score(
+            question, k=4, filter={"source": {"$eq": selected_doc}}
+        )
+
+    all_metadatas = vector_store.get()["metadatas"]
+    doc_names = sorted(set(m["source"] for m in all_metadatas))
+
+    result = []
+    per_doc_k = 5  # top 5 chunks from each document
+    for doc_name in doc_names:
+        doc_result = vector_store.similarity_search_with_score(
+            question, k=per_doc_k, filter={"source": doc_name}
+        )
+        result.extend(doc_result)
+
+    # Sort combined results by score (best first) and cap total to avoid huge prompts
+    result = sorted(result, key=lambda x: x[1])[:8]
+    return result
+
 def retrieve_and_answer(question,chat_history,selected_doc=None):
     """
     Retrieve relevant chunks from the vector store based on the question and generate an answer using the LLM.
     """
-    if selected_doc:
-        result = vector_store.similarity_search_with_score(
-            question, k=4, filter={"source": {"$eq": selected_doc}}
-    )
-    else:
-        # "All documents" mode — retrieve fairly from EACH document, not one global top-k
-        all_metadatas = vector_store.get()["metadatas"]
-        doc_names = sorted(set(m["source"] for m in all_metadatas))
-
-        result = []
-        per_doc_k = 5  # top 5 chunks from each document
-        for doc_name in doc_names:
-            doc_result = vector_store.similarity_search_with_score(
-                question, k=per_doc_k, filter={"source": doc_name}
-            )
-            result.extend(doc_result)
-
-        # Sort combined results by score (best first) and cap total to avoid huge prompts
-        result = sorted(result, key=lambda x: x[1])[:8]
+    result=retrieve(question, selected_doc)
     docs=[doc for doc,score in result]
     if not docs:
         return {**REFUSAL, "contexts": [], "best_distance": None}

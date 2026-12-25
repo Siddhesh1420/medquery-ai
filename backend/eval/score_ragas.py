@@ -10,7 +10,7 @@ from ragas.metrics.collections import ContextRecall, Faithfulness
 
 load_dotenv("backend/.env")          # run this script from the repo root
 
-RESULTS = "backend/eval/results.jsonl"
+RESULTS = "backend/eval/results_baseline.jsonl"
 OUT = "backend/eval/ragas_scores.jsonl"
 LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else None
 

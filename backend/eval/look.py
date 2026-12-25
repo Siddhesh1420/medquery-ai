@@ -4,6 +4,8 @@ import sys
 wanted = sys.argv[1]
 for line in open("eval/results.jsonl", encoding="utf-8"):
     r = json.loads(line)
+    if "error" in r:
+        continue
     if r["id"] == wanted:
         print("Q:", r["question"])
         print("sources:", r["sources"])

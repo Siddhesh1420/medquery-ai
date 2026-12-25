@@ -18,7 +18,7 @@ IDS = ["ng-01", "dia-01", "hyp-01",                      # the first three are t
        "dia-03", "dia-08", "hyp-06", "hyp-07", "lab-01", "lab-06",
        "lab-02", "lab-04", "lab-08",
        "x-01", "x-02", "x-03",
-       "ng-02", "ng-03", "dia-11", "hyp-11"]
+       "ng-02", "ng-03", "dia-11", "hyp-11","hyp-02","x-04"]
 
 client = AsyncOpenAI(
     api_key=os.environ["GROQ_API_KEY"],

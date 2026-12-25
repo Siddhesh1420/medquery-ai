@@ -19,6 +19,20 @@ A RAG-based (Retrieval-Augmented Generation) medical document assistant that let
 - **Duplicate Prevention** — re-uploading a document with the same name cleanly replaces old data instead of duplicating it
 - **Safety checks** — relevance gate before the LLM is called, medical disclaimer added in code, upload and input validation, rate limits, CI-tested
 
+## Retrieval pipeline
+
+1. **Vector search** (all-MiniLM-L6-v2) finds chunks that are close in meaning to the question.
+2. **BM25 keyword search** finds chunks that contain the question's exact words. This catches definitions that meaning-based search misses, such as the sentence defining "severe" raised blood pressure.
+3. **Reciprocal rank fusion** merges the two ranked lists by position instead of score, because vector distances and BM25 scores are on different scales and can't be added.
+4. **A cross-encoder reranker** (ms-marco-MiniLM-L-6-v2) reads the question together with each of the top 20 candidates and keeps the best 8. It judges each chunk against the question, which the first two searches cannot do.
+5. **A refusal gate:** if even the closest chunk is farther than 1.5 in vector distance, the app says it cannot find the answer instead of guessing.
+
+**Quality gate:** CI loads a saved set of document chunks, runs retrieval on 6 questions with known answer phrases, and fails the build if fewer pass than the stored baseline.
+
+| Retrieval check (3 questions, same set) | Vector search only | Hybrid + reranker |
+|---|---|---|
+| Questions where the answer chunk was retrieved | 1 of 3 | 3 of 3 |
+
 ##  Tech Stack
 
 **Frontend**

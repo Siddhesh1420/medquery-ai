@@ -78,6 +78,25 @@ def rerank(question, docs, top_n):
     ranked = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
     return [doc for doc, _ in ranked[:top_n]]
 
+def rewrite_queries(question):
+    """Ask the LLM for 1 or 2 standalone search queries for this question."""
+    prompt = (
+        "Rewrite the question as 1 or 2 short, standalone search queries for a medical "
+        "document search. Keep the original meaning exactly and do not add new ideas or "
+        "words like 'normal' or 'average'. If the question refers to 'the report', include "
+        "the words 'lab report' in the query. If the question has two parts (for example a "
+        "value in a report and a definition in a fact sheet), write one query per part. "
+        "Write each query on its own line and nothing else.\n\n"
+        f"Question: {question}"
+    )
+    response = groq_client.chat.completions.create(
+        model="openai/gpt-oss-20b",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2,
+    )
+    text = response.choices[0].message.content
+    return [line.strip() for line in text.split("\n") if line.strip()][:2]
+
 def retrieve(question, selected_doc=None):
     """Hybrid search: vector + keyword results merged with RRF.
     Returns a list of (chunk, distance) pairs, best first."""

@@ -1,9 +1,13 @@
 from typing import Optional, TypedDict
+import re,os
+from langchain_core.documents import Document
 from langgraph.graph import StateGraph, END
-from rag import retrieve_scored, rewrite_queries, rrf_merge, answer_from
+from rag import retrieve_scored, rewrite_queries, rrf_merge, answer_from, get_reranker
 
 HIGH = 0.0      # best score at or above this: context is "correct"
 LOW = -5.0      # best score below this: "incorrect"; in between: "ambiguous"
+KEEP = 6            # keep at most this many strips per chunk
+FLOOR = -8.0        # strips scoring below this are dropped, unless it is the best strip
 
 class State(TypedDict):
     question: str
@@ -12,6 +16,21 @@ class State(TypedDict):
     result: list                    # (chunk, distance) pairs
     top_score: Optional[float]      # best reranker score
     response: dict
+
+def refine_chunk(question, doc):
+    """Keep only the strips of the chunk that are relevant to the question."""
+    strips = [s for s in re.split(r"(?<=[.!?])\s+|\n", doc.page_content) if len(s) >= 15]
+    if len(strips) <= 1:
+        return doc
+    scores = get_reranker().predict([[question, s] for s in strips])
+    ranked = sorted(range(len(strips)), key=lambda i: -scores[i])
+    keep_idx = [i for i in ranked[:KEEP] if scores[i] >= FLOOR] or ranked[:1]
+    kept = [strips[i] for i in sorted(keep_idx)]        # sorted: back in the original order
+    return Document(page_content=" ".join(kept), metadata=doc.metadata)
+
+def refine_pairs(question, pairs):
+    """Refine every chunk in a list of (chunk, distance) pairs."""
+    return [(refine_chunk(question, doc), dist) for doc, dist in pairs]
 
 def retrieve_node(state):
     result, top = retrieve_scored(state["question"], state["selected_doc"])
@@ -68,11 +87,17 @@ def generate_node(state):
     answer = answer_from(state["question"], state["chat_history"], state["result"])
     return {"response": answer}
 
+def refine_node(state):
+    if os.getenv("REFINE", "1") == "0":   # REFINE=0 switches refinement off, for comparing runs
+        return {}
+    return {"result": refine_pairs(state["question"], state["result"])}
+
 graph = StateGraph(State)
 graph.add_node("retrieve", retrieve_node)
 graph.add_node("rewrite_ambiguous", rewrite_ambiguous_node)
 graph.add_node("rewrite_incorrect", rewrite_incorrect_node)
 graph.add_node("generate", generate_node)
+graph.add_node("refine",refine_node)
 graph.set_entry_point("retrieve")
 graph.add_conditional_edges("retrieve", route, {
     "correct": "generate",
@@ -81,6 +106,9 @@ graph.add_conditional_edges("retrieve", route, {
 })
 graph.add_edge("rewrite_ambiguous", "generate")
 graph.add_edge("rewrite_incorrect", "generate")
+graph.add_edge("rewrite_ambiguous", "refine")
+graph.add_edge("rewrite_incorrect", "refine")
+graph.add_edge("refine", "generate")
 graph.add_edge("generate", END)
 app = graph.compile()
 

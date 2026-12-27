@@ -3,7 +3,12 @@ import os
 import sys
 import time
 
-from rag import retrieve_and_answer
+if os.getenv("CORRECTIVE") == "1":
+    from corrective import corrective_answer as answer_fn
+    OUT = "eval/results_corrective.jsonl"
+else:
+    from rag import retrieve_and_answer as answer_fn
+    OUT = "eval/results.jsonl"
 
 QUESTIONS = "eval/questions.json"
 OUT = "eval/results.jsonl"

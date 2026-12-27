@@ -73,10 +73,10 @@ def rrf_merge(ranked_lists, k=60):
     return [docs[key] for key in best_first]
 
 def rerank(question, docs, top_n):
-    """Return the top_n docs, best first, as judged by the cross-encoder."""
+    """Return (top_n docs best first, best score)."""
     scores = get_reranker().predict([[question, d.page_content] for d in docs])
     ranked = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
-    return [doc for doc, _ in ranked[:top_n]]
+    return ([doc for doc, _ in ranked[:top_n]], float(ranked[0][1]))
 
 def rewrite_queries(question):
     """Ask the LLM for 1 or 2 standalone search queries for this question."""
@@ -97,12 +97,12 @@ def rewrite_queries(question):
     text = response.choices[0].message.content
     return [line.strip() for line in text.split("\n") if line.strip()][:2]
 
-def retrieve(question, selected_doc=None):
+def retrieve_scored(question, selected_doc=None):
     """Hybrid search: vector + keyword results merged with RRF.
     Returns a list of (chunk, distance) pairs, best first."""
     vector_pairs = vector_search(question, selected_doc)
     if not vector_pairs:
-        return []
+        return [],None
 
     keyword_pairs = keyword_search(question, selected_doc, k=10)
     keyword_pairs = [pair for pair in keyword_pairs if pair[1] > 0]
@@ -113,7 +113,7 @@ def retrieve(question, selected_doc=None):
     ])[:20]
 
     final_n = 4 if selected_doc else 8
-    merged = rerank(question, merged, top_n=final_n)
+    merged,top_score = rerank(question, merged, top_n=final_n)
     dist_by_text = {doc.page_content: dist for doc, dist in vector_pairs}
     worst = max(dist for _, dist in vector_pairs)
     
@@ -121,8 +121,11 @@ def retrieve(question, selected_doc=None):
     for doc in merged[:final_n]:
         dist = dist_by_text.get(doc.page_content, worst)
         result.append((doc, dist))
-    return result
+    return result,top_score
     
+def retrieve(question, selected_doc=None):
+    return retrieve_scored(question, selected_doc)[0]
+
 def vector_search(question, selected_doc=None):
     """Return a list of (chunk, distance) pairs for the question."""
     if selected_doc:

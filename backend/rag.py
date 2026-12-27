@@ -148,11 +148,11 @@ def vector_search(question, selected_doc=None):
     result = sorted(result, key=lambda x: x[1])[:8]
     return result
 
-def retrieve_and_answer(question,chat_history,selected_doc=None):
+def answer_from(question,chat_history,result):
     """
-    Retrieve relevant chunks from the vector store based on the question and generate an answer using the LLM.
+    Apply the distance gate, build the prompt and call the LLM.
+    `result` is a list of (chunk, distance) pairs.
     """
-    result=retrieve(question, selected_doc)
     docs=[doc for doc,score in result]
     if not docs:
         return {**REFUSAL, "contexts": [], "best_distance": None}
@@ -245,6 +245,10 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     return {"answer": text, "sources": sources_used, "avg_score": avg_score,"contexts": [d.page_content for d in docs], "best_distance": best_dist}
     # Here contexts are the actual text chunks retrieved from the vector store.
     
+def retrieve_and_answer(question, chat_history, selected_doc=None):
+    result = retrieve(question, selected_doc)
+    return answer_from(question, chat_history, result)
+
 def summarize_document(doc_id):
     """
     Summarize the document with the given document ID using the LLM.

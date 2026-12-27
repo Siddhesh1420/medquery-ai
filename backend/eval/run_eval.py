@@ -11,7 +11,6 @@ else:
     OUT = "eval/results.jsonl"
 
 QUESTIONS = "eval/questions.json"
-OUT = "eval/results.jsonl"
 LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else None   # optional: run only the first N
 
 
@@ -28,7 +27,7 @@ def main():
         if q["id"] in done:
             continue
         try:
-            r = retrieve_and_answer(q["question"],[],None)   # no history, all documents
+            r = answer_fn(q["question"],[],None)   # no history, all documents
             row = {
                 "id": q["id"],
                 "type": q["type"],

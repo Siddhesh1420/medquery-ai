@@ -19,6 +19,10 @@ class State(TypedDict):
 
 def refine_chunk(question, doc):
     """Keep only the strips of the chunk that are relevant to the question."""
+    lines = doc.page_content.split("\n")
+    short = sum(1 for l in lines if len(l.strip()) < 15)
+    if short / len(lines) > 0.4:      # mostly tiny lines = a table, not sentences
+        return doc
     strips = [s for s in re.split(r"(?<=[.!?])\s+|\n", doc.page_content) if len(s) >= 15]
     if len(strips) <= 1:
         return doc

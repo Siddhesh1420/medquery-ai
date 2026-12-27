@@ -1,14 +1,17 @@
 from typing import Optional, TypedDict
-from rag import retrieve_scored,rewrite_queries,rrf_merge
+from langgraph.graph import StateGraph, END
+from rag import retrieve_scored, rewrite_queries, rrf_merge, answer_from
 
 HIGH = 0.0      # best score at or above this: context is "correct"
 LOW = -5.0      # best score below this: "incorrect"; in between: "ambiguous"
 
 class State(TypedDict):
     question: str
+    chat_history: list
     selected_doc: Optional[str]
     result: list                    # (chunk, distance) pairs
     top_score: Optional[float]      # best reranker score
+    response: dict
 
 def retrieve_node(state):
     result, top = retrieve_scored(state["question"], state["selected_doc"])
@@ -58,3 +61,31 @@ def route(state):
         return "incorrect"
     else:
         return "ambiguous"
+    
+def generate_node(state):
+    # TODO 1: call answer_from with the question, the chat history and state["result"],
+    #         and return it as {"response": <the answer>}
+    answer = answer_from(state["question"], state["chat_history"], state["result"])
+    return {"response": answer}
+
+graph = StateGraph(State)
+graph.add_node("retrieve", retrieve_node)
+graph.add_node("rewrite_ambiguous", rewrite_ambiguous_node)
+graph.add_node("rewrite_incorrect", rewrite_incorrect_node)
+graph.add_node("generate", generate_node)
+graph.set_entry_point("retrieve")
+graph.add_conditional_edges("retrieve", route, {
+    "correct": "generate",
+    "ambiguous": "rewrite_ambiguous",
+    "incorrect": "rewrite_incorrect"
+})
+graph.add_edge("rewrite_ambiguous", "generate")
+graph.add_edge("rewrite_incorrect", "generate")
+graph.add_edge("generate", END)
+app = graph.compile()
+
+def corrective_answer(question, chat_history, selected_doc=None):
+    final = app.invoke({"question": question, "chat_history": chat_history,
+                        "selected_doc": selected_doc, "result": [],
+                        "top_score": None, "response": {}})
+    return final["response"]

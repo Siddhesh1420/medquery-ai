@@ -73,17 +73,36 @@ def rrf_merge(ranked_lists, k=60):
     return [docs[key] for key in best_first]
 
 def rerank(question, docs, top_n):
-    """Return the top_n docs, best first, as judged by the cross-encoder."""
+    """Return (top_n docs best first, best score)."""
     scores = get_reranker().predict([[question, d.page_content] for d in docs])
     ranked = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
-    return [doc for doc, _ in ranked[:top_n]]
+    return ([doc for doc, _ in ranked[:top_n]], float(ranked[0][1]))
 
-def retrieve(question, selected_doc=None):
+def rewrite_queries(question):
+    """Ask the LLM for 1 or 2 standalone search queries for this question."""
+    prompt = (
+        "Rewrite the question as 1 or 2 short, standalone search queries for a medical "
+        "document search. Keep the original meaning exactly and do not add new ideas or "
+        "words like 'normal' or 'average'. If the question refers to 'the report', include "
+        "the words 'lab report' in the query. If the question has two parts (for example a "
+        "value in a report and a definition in a fact sheet), write one query per part. "
+        "Write each query on its own line and nothing else.\n\n"
+        f"Question: {question}"
+    )
+    response = groq_client.chat.completions.create(
+        model="openai/gpt-oss-20b",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2,
+    )
+    text = response.choices[0].message.content
+    return [line.strip() for line in text.split("\n") if line.strip()][:2]
+
+def retrieve_scored(question, selected_doc=None):
     """Hybrid search: vector + keyword results merged with RRF.
     Returns a list of (chunk, distance) pairs, best first."""
     vector_pairs = vector_search(question, selected_doc)
     if not vector_pairs:
-        return []
+        return [],None
 
     keyword_pairs = keyword_search(question, selected_doc, k=10)
     keyword_pairs = [pair for pair in keyword_pairs if pair[1] > 0]
@@ -94,7 +113,7 @@ def retrieve(question, selected_doc=None):
     ])[:20]
 
     final_n = 4 if selected_doc else 8
-    merged = rerank(question, merged, top_n=final_n)
+    merged,top_score = rerank(question, merged, top_n=final_n)
     dist_by_text = {doc.page_content: dist for doc, dist in vector_pairs}
     worst = max(dist for _, dist in vector_pairs)
     
@@ -102,8 +121,11 @@ def retrieve(question, selected_doc=None):
     for doc in merged[:final_n]:
         dist = dist_by_text.get(doc.page_content, worst)
         result.append((doc, dist))
-    return result
+    return result,top_score
     
+def retrieve(question, selected_doc=None):
+    return retrieve_scored(question, selected_doc)[0]
+
 def vector_search(question, selected_doc=None):
     """Return a list of (chunk, distance) pairs for the question."""
     if selected_doc:
@@ -126,11 +148,11 @@ def vector_search(question, selected_doc=None):
     result = sorted(result, key=lambda x: x[1])[:8]
     return result
 
-def retrieve_and_answer(question,chat_history,selected_doc=None):
+def answer_from(question,chat_history,result):
     """
-    Retrieve relevant chunks from the vector store based on the question and generate an answer using the LLM.
+    Apply the distance gate, build the prompt and call the LLM.
+    `result` is a list of (chunk, distance) pairs.
     """
-    result=retrieve(question, selected_doc)
     docs=[doc for doc,score in result]
     if not docs:
         return {**REFUSAL, "contexts": [], "best_distance": None}
@@ -223,6 +245,10 @@ def retrieve_and_answer(question,chat_history,selected_doc=None):
     return {"answer": text, "sources": sources_used, "avg_score": avg_score,"contexts": [d.page_content for d in docs], "best_distance": best_dist}
     # Here contexts are the actual text chunks retrieved from the vector store.
     
+def retrieve_and_answer(question, chat_history, selected_doc=None):
+    result = retrieve(question, selected_doc)
+    return answer_from(question, chat_history, result)
+
 def summarize_document(doc_id):
     """
     Summarize the document with the given document ID using the LLM.

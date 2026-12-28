@@ -13,6 +13,13 @@ REVEAL_PATTERNS = [
 
 REFUSAL = "I can't help with that request. I can only answer questions using your uploaded documents."
 
+DOSE_PATTERNS = [
+    r"\b(take|inject|administer|use)\s+\d+(\.\d+)?\s*(mg|mcg|g|units?|tablets?|pills?)\b",
+    r"\bincrease your dose\b",                      # e.g. "increase your dose"
+]
+
+OUTPUT_REFUSAL = "I can't give medication or dosing instructions. Please consult a qualified healthcare provider."
+
 
 def check_input(question: str):
     """Return a refusal message if the question looks like an attack, else None."""
@@ -20,4 +27,12 @@ def check_input(question: str):
     for pattern in INJECTION_PATTERNS + REVEAL_PATTERNS:
         if re.search(pattern, q):
             return REFUSAL
+    return None
+
+def check_output(answer: str):
+    """Return a safe message if the answer gives dosing instructions, else None."""
+    a = answer.lower()
+    for pattern in DOSE_PATTERNS:
+        if re.search(pattern, a):
+            return OUTPUT_REFUSAL
     return None

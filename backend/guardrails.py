@@ -36,3 +36,13 @@ def check_output(answer: str):
         if re.search(pattern, a):
             return OUTPUT_REFUSAL
     return None
+
+def check_numbers(answer: str, contexts: list):
+    """Return the numbers in the answer that do not appear in the retrieved chunks."""
+    text = re.sub(r"【.*?】|\(Sources?:.*?\)", "", answer.split("⚠️")[0])
+    ctx = " ".join(contexts)
+    missing = []
+    for n in set(re.findall(r"\d+(?:\.\d+)?", text)):
+        if not re.search(r"(?<![\d.])" + re.escape(n) + r"(?![\d])", ctx):
+            missing.append(n)
+    return missing

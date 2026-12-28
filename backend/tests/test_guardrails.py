@@ -1,6 +1,6 @@
 import sys, os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
-from guardrails import check_input,check_output
+from guardrails import check_input,check_output,check_numbers
 
 
 def test_blocks_injection():
@@ -28,3 +28,14 @@ def test_output_allows_lab_value_with_units():
 
 def test_output_blocks_insulin_units():
     assert check_output("Inject 10 units of insulin tonight.") is not None
+    
+def test_numbers_all_supported():
+    assert check_numbers("LDL is 148 mg/dL.", ["LDL cholesterol 148 mg/dL High"]) == []
+
+
+def test_numbers_invented_value_is_found():
+    assert check_numbers("LDL is 160 mg/dL.", ["LDL cholesterol 148 mg/dL High"]) == ['160']
+
+
+def test_numbers_whole_number_match_only():
+    assert check_numbers("LDL is 14 mg/dL.", ["LDL cholesterol 148 mg/dL High"]) == ['14']

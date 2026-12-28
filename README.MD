@@ -33,6 +33,26 @@ A RAG-based (Retrieval-Augmented Generation) medical document assistant that let
 |---|---|---|
 | Questions where the answer chunk was retrieved | 1 of 3 | 3 of 3 |
 
+### Corrective RAG
+
+Retrieval is graded before the model answers, using the reranker's top score on the retrieved chunks, and the answer path depends on the grade:
+
+- **Correct:** answer directly from the retrieved chunks.
+- **Ambiguous:** rewrite the question into 1-2 search queries, retrieve again over the same documents and merge the new chunks with the first ones.
+- **Incorrect:** rewrite and retrieve again, then use only the new chunks.
+
+A refinement step then splits each chunk into sentences, scores them against the question and keeps the best ones. Table-like chunks, such as lab report tables, are left untouched. The graph is built with LangGraph.
+
+Web search is left out on purpose, so every answer stays grounded in the documents the user uploaded.
+
+**Results on the 50-question evaluation set**
+- Refinement cuts the context sent to the model by 52% (321K to 155K characters).
+- No question that was answered before is now refused, and out-of-scope questions are still refused 10 of 10.
+- A question asking for medicine advice for a blood pressure reading now gets a helpful answer (the reading, and a note that the documents contain no medicine advice) instead of a plain refusal.
+- The evaluation caught a bug: refinement split lab-report table cells into tiny fragments and dropped the values, so three lookup questions were refused. A guard and unit tests now cover it.
+
+**Known limitation:** when retrieval is graded "incorrect", the first chunks are discarded, so a question such as "How can I lower my LDL cholesterol?" can be refused when the rewritten queries miss the relevant chunk. Merging the first chunks on this path is the planned fix.
+
 ## Evaluation
 
 50 questions across lookup, interpretation, cross-document, short-query, ambiguous-source, no-guidance and out-of-scope cases. A 21-question sample across these types was scored with Ragas (faithfulness and context recall, judged by gpt-oss-20b). The 10 out-of-scope questions were graded by checking that the app refused.

@@ -1,5 +1,6 @@
 .env
 .venv-eval/
+.venv-nemo/
 chroma_db/
 backend/venv/
 backend/__pycache__/

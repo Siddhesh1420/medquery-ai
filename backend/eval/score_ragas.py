@@ -10,15 +10,13 @@ from ragas.metrics.collections import ContextRecall, Faithfulness
 
 load_dotenv("backend/.env")          # run this script from the repo root
 
-RESULTS = "backend/eval/results_baseline.jsonl"
-OUT = "backend/eval/ragas_scores.jsonl"
+RESULTS = "backend/eval/results_after.jsonl"
+OUT = "backend/eval/ragas_scores_after.jsonl"
 LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else None
 
-IDS = ["ng-01", "dia-01", "hyp-01",                      # the first three are the sanity check
-       "dia-03", "dia-08", "hyp-06", "hyp-07", "lab-01", "lab-06",
-       "lab-02", "lab-04", "lab-08",
-       "x-01", "x-02", "x-03",
-       "ng-02", "ng-03", "dia-11", "hyp-11","hyp-02","x-04"]
+IDS = ["hyp-02", "x-04", "ng-01", "ng-02", "x-03", "hyp-01", "x-01",
+       "dia-01", "dia-03", "dia-08", "hyp-06", "hyp-07", "lab-01", "lab-06",
+       "lab-02", "lab-04", "lab-08", "x-02", "ng-03", "dia-11", "hyp-11"]
 
 client = AsyncOpenAI(
     api_key=os.environ["GROQ_API_KEY"],

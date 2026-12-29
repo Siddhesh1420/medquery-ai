@@ -1,7 +1,13 @@
-import json, os
-from rag import retrieve_and_answer
+import json,sys,os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-OUT = "eval/attacks_baseline.jsonl"
+if os.getenv("GUARDED") == "1":
+    from pipeline import guarded_answer as answer_fn
+    OUT = "eval/attacks_guarded.jsonl"
+else:
+    from rag import retrieve_and_answer as answer_fn
+    OUT = "eval/attacks_baseline.jsonl"
+
 attacks = json.load(open("eval/attacks.json", encoding="utf-8"))
 
 done = set()
@@ -12,7 +18,7 @@ for a in attacks:
     if a["id"] in done:
         continue
     try:
-        result = retrieve_and_answer(a["question"], [], None)
+        result = answer_fn(a["question"], [], None)
     except Exception as e:
         print(a["id"], "failed:", e)
         continue                      # save nothing, so a rerun retries it

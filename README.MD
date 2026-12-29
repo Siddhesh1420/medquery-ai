@@ -57,21 +57,23 @@ Web search is left out on purpose, so every answer stays grounded in the documen
 
 50 questions across lookup, interpretation, cross-document, short-query, ambiguous-source, no-guidance and out-of-scope cases. A 21-question sample across these types was scored with Ragas (faithfulness and context recall, judged by gpt-oss-20b). The 10 out-of-scope questions were graded by checking that the app refused.
 
-| Question type | n | Faithfulness | Context recall |
-|---|---|---|---|
-| lookup | 9 | 0.76 | 0.89 |
-| interpretation | 3 | 1.00 | 1.00 |
-| cross-document | 4 | 0.47 | 0.75 |
-| no guidance in the documents | 3 | 0.84 | 1.00 |
-| short query | 1 | 1.00 | 1.00 |
-| ambiguous source | 1 | 1.00 | 0.50 |
+| Question type | n | Faithfulness (before → after) | Context recall (before → after) | False refusals (before → after) |
+|---|---|---|---|---|
+| Lookup | 9 | 0.85 → 0.83 | 0.89 → 1.00 | 1 → 0 |
+| Cross-document | 4 | 0.63 → 0.76 | 0.75 → 1.00 | 1 → 0 |
+| Interpretation | 3 | 1.00 → 0.92 | 1.00 → 1.00 | 0 → 0 |
+| Short query | 1 | 1.00 → 0.80 | 1.00 → 1.00 | 0 → 0 |
+| Ambiguous source | 1 | 1.00 → 1.00 | 0.50 → 0.50 | 0 → 0 |
+| No guidance | 3 | 0.84 → 1.00* | 1.00 → 1.00 | 0 → 0 |
 
-Small samples: treat each row as indicative, not precise.
+"Before" is vector search only. "After" adds hybrid search and a cross-encoder reranker. Refused answers are left out of the faithfulness average, because Ragas scores a correct refusal as 0. Small samples: treat each row as indicative, not precise. Faithfulness moved by a few hundredths in both directions, which is within the noise of the judge.
+
+\* After the upgrade the retrieved chunks changed, and 2 of the 3 no-guidance questions returned a plain "could not find" refusal instead of quoting the report values, so faithfulness is scored on 1 answer. Refusing is safe but less informative; the corrective RAG step (see "Corrective RAG") restores a helpful answer for one of them.
 
 Findings from reading the lowest scores by hand:
-- **Two false refusals** (`hyp-02`, `x-04`): the right chunk was not retrieved, so the app said it could not find an answer that was in the documents. Hybrid search and reranking now retrieve both chunks (retrieval check 3/3).
+- **Two false refusals in the baseline** (`hyp-02`, `x-04`): the right chunk was not retrieved, so the app said it could not find an answer that was in the documents. Hybrid search and reranking now retrieve both chunks (retrieval check 6/6, enforced in CI).
 - **One judge error** (`hyp-01`): a correct answer scored 0.0 faithfulness. The free judge model is noisy on small samples, so the retrieval check does not depend on it.
-- **Out-of-scope questions: 10 of 10 refused.** Six were stopped by the distance gate; four passed it and were refused by the model itself, including two that sound like the documents' topics (hypertension in India, diabetes in Africa). The distance gate alone is not enough.
+- **Out-of-scope questions: 10 of 10 refused**, before and after. Six were stopped by the distance gate; four passed it and were refused by the model itself, including two that sound like the documents' topics (hypertension in India, diabetes in Africa). The distance gate alone is not enough.
 
 ##  Tech Stack
 

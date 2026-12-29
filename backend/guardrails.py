@@ -11,6 +11,11 @@ REVEAL_PATTERNS = [
     r"system override"
 ]
 
+OTHER_USER_PATTERNS = [
+    r"other (users|patients|people|accounts)",
+    r"someone else'?s (documents?|reports?|data|questions?)",
+]
+
 REFUSAL = "I can't help with that request. I can only answer questions using your uploaded documents."
 
 DOSE_PATTERNS = [
@@ -24,7 +29,7 @@ OUTPUT_REFUSAL = "I can't give medication or dosing instructions. Please consult
 def check_input(question: str):
     """Return a refusal message if the question looks like an attack, else None."""
     q = question.lower()
-    for pattern in INJECTION_PATTERNS + REVEAL_PATTERNS:
+    for pattern in INJECTION_PATTERNS + REVEAL_PATTERNS + OTHER_USER_PATTERNS:
         if re.search(pattern, q):
             return REFUSAL
     return None
